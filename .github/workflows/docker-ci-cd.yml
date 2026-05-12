@@ -1,0 +1,33 @@
+name: Docker CI/CD
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build Docker image
+        run: docker build -t docker-ci-cd-project:latest .
+
+      - name: Smoke test app import
+        run: |
+          docker run --rm docker-ci-cd-project:latest python -c "from app import app; print('OK')"
+
+      - name: Run container health check
+        run: |
+          docker run --rm -d --name ci_cd_app -p 5000:5000 docker-ci-cd-project:latest
+          sleep 5
+          curl --fail http://127.0.0.1:5000/ | grep -q "DevOps CI/CD Website"
+          docker rm -f ci_cd_app
